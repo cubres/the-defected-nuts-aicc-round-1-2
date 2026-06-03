@@ -1,0 +1,14 @@
+# datasets & images (never commit competition data)
+data/
+*.png
+*.jpg
+*.jpeg
+# generated artifacts
+submission.csv
+*.pth
+*.pt
+*.ckpt
+# junk
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
