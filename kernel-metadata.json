@@ -1,0 +1,13 @@
+{
+  "id": "prvsiyan/the-defected-nuts-aicc-round-1-2",
+  "title": "the-defected-nuts-aicc-round-1-2",
+  "code_file": "aicc-baseline-the-defected-nuts.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": [],
+  "competition_sources": ["the-defected-nuts-aicc-round-1-2"],
+  "kernel_sources": []
+}
