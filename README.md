@@ -39,3 +39,7 @@ The last cell writes `submission.csv` (about 92 MB, git-ignored) with columns `i
 On Kaggle, attach the competition as a data source, change `data/train` and `data/test` to the paths under `/kaggle/input/`, run all cells and submit the output.
 
 Team: the-defected-nuts. Kaggle: `prvsiyan`.
+
+## Licence
+
+Our own code is under the [MIT licence](LICENSE). The competition data is not included.
