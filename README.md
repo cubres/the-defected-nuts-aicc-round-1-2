@@ -1,88 +1,41 @@
-# The Defected Nuts — AICC Round 1-2
+# The Defected Nuts: finding defects on photos of nuts
 
-> Unsupervised **defect detection on nut images** for the Kaggle competition
-> [**The Defected Nuts | AICC Round 1-2**](https://www.kaggle.com/competitions/the-defected-nuts-aicc-round-1-2).
+A solution for the Kaggle competition [The Defected Nuts, AICC round 1-2](https://www.kaggle.com/competitions/the-defected-nuts-aicc-round-1-2). Only photos of good nuts are given for training, and the model has to mark the damaged pixels on new photos.
 
-[![Competition](https://img.shields.io/badge/Kaggle-Competition-20BEFF?logo=kaggle)](https://www.kaggle.com/competitions/the-defected-nuts-aicc-round-1-2)
+## The task
 
----
+- Train on 431 photos of normal nuts. There are no examples of defects.
+- For each of 70 test photos, output a `1024 x 1024` `uint8` anomaly map.
+- Metric: AUPRO, with one global threshold sweep, so scores must be comparable across images.
+- The only allowed backbone is an ImageNet-pretrained ResNet-18.
 
-## The problem
+## Method
 
-A classic **anomaly-detection / defect-localization** task:
+PaDiM (Patch Distribution Modeling) on a frozen ResNet-18, with no training of the network:
 
-- You are given **only photos of good (normal) nuts** for training — no examples of defects.
-- For each **test** nut you must output a per-pixel **anomaly map** (how defective each
-  pixel looks), as a `1024 × 1024` `uint8` heatmap.
-- The model must therefore learn *"what a normal nut looks like"* and flag anything that
-  deviates from it (cracks, cuts, holes, contamination).
+1. Take features from `layer1`, `layer2` and `layer3` on a `28 x 28` grid (448 per patch) and keep a random 100.
+2. Fit a Gaussian (mean and covariance) for each patch location over the normal photos.
+3. Score test patches by Mahalanobis distance.
+4. Upscale, blur, and scale to 0-255 with one global scale clipped at the 99.9th percentile.
 
-| | |
+## What is here
+
+| File | Contents |
 |---|---|
-| **Task** | Unsupervised anomaly segmentation (train on normal only) |
-| **Input** | RGB nut images |
-| **Output** | `1024 × 1024` `uint8` anomaly map per test image (70 images) |
-| **Metric** | **AUPRO** (Area Under the Per-Region Overlap curve) — a global threshold sweep, so anomaly scores must be comparable *across* images |
-| **Rule** | Only a **pretrained ResNet-18** (ImageNet) is allowed as the backbone |
+| [aicc-baseline-the-defected-nuts.ipynb](aicc-baseline-the-defected-nuts.ipynb) | The full solution: a simple mean-image baseline, then PaDiM and the submission |
+| [kernel-metadata.json](kernel-metadata.json) | Kaggle kernel settings |
 
-## Approach — PaDiM
+## How to run
 
-This baseline uses **PaDiM** (*Patch Distribution Modeling*) on top of a frozen,
-pretrained **ResNet-18** — no training of our own:
-
-1. **Describe every patch.** Run each nut through ResNet-18 and read out features from
-   `layer1/2/3` (fine + medium + coarse), resized onto a common `28 × 28` grid →
-   `448` features per patch. Keep a random `100` of them (faster, numerically stable).
-2. **Learn "normal".** For each of the `28 × 28` patch locations, fit a multivariate
-   Gaussian (mean + covariance) over all `431` normal training nuts.
-3. **Score test patches** by **Mahalanobis distance** from that normal distribution.
-4. **Post-process:** upscale to `1024 × 1024`, Gaussian-blur, then normalize to `0–255`
-   with a **global** scale clipped at the 99.9th percentile (so AUPRO's global threshold
-   is fair across images).
-
-Full walkthrough lives in the notebook.
-
-## Repo structure
-
-```
-.
-├── aicc-baseline-the-defected-nuts.ipynb   # the full solution (4 cells: extract → fit → score → submit)
-├── kernel-metadata.json                    # Kaggle kernel config (auto-generated)
-├── README.md
-└── data/                                    # competition images (NOT committed; download from Kaggle)
-```
-
-> `data/` and the ~92 MB `submission.csv` are intentionally **git-ignored** — pull the
-> data from the competition's *Data* tab.
-
-## Run it locally
+Download the competition data from Kaggle into `data/train` and `data/test`, then:
 
 ```bash
 pip install torch torchvision opencv-python pillow matplotlib pandas tqdm
-# place the competition data under ./data/train and ./data/test, then run all cells:
 jupyter notebook aicc-baseline-the-defected-nuts.ipynb
 ```
 
-The last cell writes `submission.csv` (base85-encoded `uint8` anomaly maps, 70 rows).
+The last cell writes `submission.csv` (about 92 MB, git-ignored) with columns `id` and `data`, the map as base85-encoded bytes.
 
-## Run / submit on Kaggle
+On Kaggle, attach the competition as a data source, change `data/train` and `data/test` to the paths under `/kaggle/input/`, run all cells and submit the output.
 
-This notebook is also published as a Kaggle kernel. To reproduce there:
-
-1. Open the kernel and attach the competition as a data source.
-2. Adjust the data paths to Kaggle's mount, e.g.
-   `data/train` → `/kaggle/input/the-defected-nuts-aicc-round-1-2/train`.
-3. Run all → **Submit to Competition** on the output.
-
-## Submission format
-
-`submission.csv` with two columns:
-
-| column | meaning |
-|--------|---------|
-| `id`   | test image index `0…69` |
-| `data` | the `1024×1024` `uint8` anomaly map, `base85`-encoded bytes |
-
----
-
-*Team: the-defected-nuts · Kaggle: `prvsiyan`*
+Team: the-defected-nuts. Kaggle: `prvsiyan`.
